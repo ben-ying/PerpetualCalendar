@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.PerpetualCalendar" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#456B57</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

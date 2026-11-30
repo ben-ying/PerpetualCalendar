@@ -1,0 +1,12 @@
+<resources>
+    <!-- keep black/white widget styling consistent across themes.
+         Previous background #202B25, text #E4EBE1, muted #CAD5CB, today #3D5A45. -->
+    <color name="widget_background">#000000</color>
+    <color name="widget_text">#FFFFFF</color>
+    <color name="widget_muted">#FFFFFF</color>
+    <color name="widget_today">#202020</color>
+    <color name="widget_holiday">#FFB4A8</color>
+    <color name="widget_workday">#A2CDF0</color>
+    <!-- same requested WeChat green in both themes; previous #B7E4BD. -->
+    <color name="widget_festival">#07C160</color>
+</resources>

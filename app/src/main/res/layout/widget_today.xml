@@ -1,0 +1,15 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <!-- PerpetualCalendar: independent background alpha keeps all text readable. -->
+    <ImageView android:id="@+id/widget_background_image" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_background" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<LinearLayout android:id="@+id/today_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:gravity="center" android:padding="12dp">
+    <TextView android:id="@+id/today_month" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/today_short" android:textSize="13sp" android:textColor="@color/widget_muted" />
+    <TextView android:id="@+id/today_day" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/day_placeholder" android:textStyle="bold" android:textSize="40sp" android:textColor="@color/widget_text" />
+    <TextView android:id="@+id/today_lunar" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="13sp" android:textColor="@color/widget_text" />
+    <TextView android:id="@+id/today_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="12sp" android:textStyle="bold" android:visibility="gone" />
+    <!-- regular event text matches the new green labels; previous textStyle was bold. -->
+    <TextView android:id="@+id/today_event" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textSize="12sp" android:textStyle="normal" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_holiday" />
+</LinearLayout>
+
+</FrameLayout>

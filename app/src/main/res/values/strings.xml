@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">万年历</string>
+    <string name="today_short">今日</string>
+    <string name="day_placeholder">日</string>
+    <string name="today_action">今天</string>
+    <string name="previous_month">上个月</string>
+    <string name="next_month">下个月</string>
+    <string name="previous_symbol">‹</string>
+    <string name="next_symbol">›</string>
+    <string name="today_widget_label">今日 · 万年历</string>
+    <string name="month_widget_label">月历 · 万年历</string>
+    <string name="today_widget_description">当天公历、农历、节气与假期</string>
+    <string name="month_widget_description">整月日历，支持切月与日期跳转</string>
+</resources>

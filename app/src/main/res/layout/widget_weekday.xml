@@ -1,0 +1,4 @@
+<!-- weekday headings keep their compact height independently of larger date cells. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/cell_day"
+    android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+    android:gravity="center" android:includeFontPadding="false" android:textSize="14sp" android:textColor="@color/widget_muted" />
