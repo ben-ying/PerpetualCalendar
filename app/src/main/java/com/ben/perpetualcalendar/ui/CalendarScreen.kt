@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.pager.HorizontalPager
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ben.perpetualcalendar.data.CalendarEngine
+import com.ben.perpetualcalendar.R
 import com.ben.perpetualcalendar.data.DayInfo
 import java.time.LocalDate
 import java.time.YearMonth
@@ -248,9 +251,14 @@ private fun DayCell(date: LocalDate, info: DayInfo?, selected: Boolean, today: B
     // Previous: Box(modifier.padding(1.dp).height(72.dp)
     Box(modifier.padding(1.dp).height(64.dp)
         .background(if (selected) colors.primaryContainer else Color.Transparent, RoundedCornerShape(12.dp))
-        .then(if (today || selected) Modifier.border(if (selected) 2.dp else 1.dp, colors.primary, RoundedCornerShape(12.dp)) else Modifier)
+        // Selection keeps its pale fill; today's independent handwritten mark shares the widget asset.
+        .then(if (selected && !today) Modifier.border(2.dp, colors.primary, RoundedCornerShape(12.dp)) else Modifier)
         .clickable(enabled = info != null, onClick = onClick)
         .semantics { contentDescription = "$date ${info?.lunar.orEmpty()} ${info?.label.orEmpty()} ${info?.holiday?.let { if (it.isOffDay) "放假" else "调休上班" }.orEmpty()}" }) {
+        if (today) {
+            Image(painterResource(R.drawable.widget_today), contentDescription = null,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp).size(28.dp))
+        }
         // Previous: Column(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally)
         Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(date.dayOfMonth.toString(), fontSize = 18.sp, fontWeight = if (selected || today) FontWeight.Bold else FontWeight.Medium, color = foreground)

@@ -18,6 +18,7 @@ import com.ben.perpetualcalendar.R
 import com.ben.perpetualcalendar.data.CalendarEngine
 import com.ben.perpetualcalendar.holiday.HolidayJobs
 import java.time.LocalDate
+import java.time.Clock
 import java.time.YearMonth
 import java.util.concurrent.Executors
 
@@ -53,7 +54,7 @@ class MonthWidget : CalendarWidget()
 
 class CalendarEvents : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in setOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED,
+        if (intent.action !in setOf(WidgetDayRefresh.ACTION, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED,
                 Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) return
         val result = goAsync()
         WidgetRenderer.executor.execute {
@@ -102,16 +103,16 @@ object WidgetRenderer {
         edit.commit()
     }
 
-    private fun month(context: Context, id: Int): YearMonth {
+    private fun month(context: Context, id: Int, currentMonth: YearMonth = YearMonth.now()): YearMonth {
         val stored = preferences(context).getString("month_$id", null)
         return try {
-            CalendarEngine.clamp(stored?.let(YearMonth::parse) ?: YearMonth.now())
+            CalendarEngine.clamp(stored?.let(YearMonth::parse) ?: currentMonth)
         } catch (exception: java.time.format.DateTimeParseException) {
             Log.w("CalendarWidget", "重置损坏的组件月份", exception)
             // corrupted month must not erase the user's transparency.
             // Previous: forget(context, id)
             preferences(context).edit().remove("month_$id").commit()
-            CalendarEngine.clamp(YearMonth.now())
+            CalendarEngine.clamp(currentMonth)
         }
     }
 
@@ -145,10 +146,12 @@ object WidgetRenderer {
 
     // Serialize job and broadcast renderers so an older month cannot overwrite a navigation refresh.
     @Synchronized
-    fun updateAll(context: Context) {
+    fun updateAll(context: Context, clock: Clock = Clock.systemDefaultZone()) {
+        // Schedule first so a rendering failure cannot break the next day's automatic refresh.
+        WidgetDayRefresh.schedule(context)
         val app = context.applicationContext as CalendarApplication
         val manager = AppWidgetManager.getInstance(context)
-        val today = CalendarEngine.clamp(LocalDate.now())
+        val today = CalendarEngine.clamp(LocalDate.now(clock))
         manager.getAppWidgetIds(ComponentName(context, TodayWidget::class.java)).forEach { id ->
             val calendar = app.holidays.load(today.year)
             val info = CalendarEngine.day(today, calendar?.days?.get(today))
@@ -175,7 +178,7 @@ object WidgetRenderer {
     }
 
     private fun renderMonth(context: Context, manager: AppWidgetManager, id: Int, today: LocalDate) {
-        val month = month(context, id)
+        val month = month(context, id, YearMonth.from(today))
         val dates = CalendarEngine.grid(month)
         val app = context.applicationContext as CalendarApplication
         val calendars = dates.map { it.year }.distinct().associateWith { app.holidays.load(it) }
@@ -189,8 +192,11 @@ object WidgetRenderer {
         views.setFloat(R.id.month_next, "setAlpha", if (month == CalendarEngine.lastMonth) .25f else 1f)
         // missing-year data must be distinguishable from a month without statutory holidays; never infer adjustments.
         // Previous: views.setTextViewText(R.id.month_status, if (calendars[month.year] == null) "假期安排暂无缓存" else "休：假期  班：调休")
-        views.setTextViewText(R.id.month_status, if (calendars[month.year] == null)
-            "${month.year} 年休/班未知 · 假期安排未获取" else "休：法定放假  班：调休上班")
+        // Hide the explanatory footer; retain the warning when statutory data has not been fetched.
+        val missingHolidays = calendars[month.year] == null
+        views.setTextViewText(R.id.month_status, if (missingHolidays)
+            "${month.year} 年休/班未知 · 假期安排未获取" else "")
+        views.setViewVisibility(R.id.month_status, if (missingHolidays) View.VISIBLE else View.GONE)
         views.removeAllViews(R.id.month_weekdays)
         CalendarEngine.weekdays.forEach { label ->
             // enlarged date rows must not clip the shorter weekday header.
@@ -217,6 +223,8 @@ object WidgetRenderer {
                     cell.setViewVisibility(R.id.cell_lunar, View.VISIBLE)
                     cell.setViewVisibility(R.id.cell_badge, View.GONE)
                     cell.setInt(R.id.cell_root, "setBackgroundResource", 0)
+                    // Always reset both states: hosts can reuse yesterday's highlighted cell after midnight.
+                    cell.setViewVisibility(R.id.cell_today_ring, if (date == today) View.VISIBLE else View.GONE)
                     val info = CalendarEngine.day(date, calendars[date.year]?.days?.get(date))
                     // independent badge remains visible in narrow cells; green labels match the app.
                     // Previous: cell.setTextViewText(R.id.cell_day, date.dayOfMonth.toString() + (info.holiday?.let { if (it.isOffDay) "休" else "班" } ?: ""))
@@ -247,7 +255,7 @@ object WidgetRenderer {
                     // keep badges opaque and only dim text from neighboring months.
                     cell.setFloat(R.id.cell_day, "setAlpha", if (YearMonth.from(date) == month) 1f else .65f)
                     cell.setFloat(R.id.cell_lunar, "setAlpha", if (YearMonth.from(date) == month) 1f else .65f)
-                    if (date == today) cell.setInt(R.id.cell_root, "setBackgroundResource", R.drawable.widget_today)
+                    // Today's circle is rendered separately; weekday/holiday colors keep their meaning.
                     // Previous: info.holiday?.let { cell.setTextColor(R.id.cell_day, context.getColor(if (it.isOffDay) R.color.widget_holiday else R.color.widget_workday)) }
                     cell.setTextColor(R.id.cell_day, context.getColor(if (date.dayOfWeek.value >= 6) R.color.widget_holiday else R.color.widget_text))
                     // Previous description omitted statutory status.

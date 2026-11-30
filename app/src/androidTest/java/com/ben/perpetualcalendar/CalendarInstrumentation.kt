@@ -87,6 +87,16 @@ class CalendarInstrumentation : Instrumentation() {
     }
 
     private fun holidayChecks() {
+        // Local midnight must follow calendar days, including DST transitions rather than fixed 24-hour delays.
+        val shanghai = java.time.ZoneId.of("Asia/Shanghai")
+        val midnight = java.time.ZonedDateTime.of(2026, 12, 31, 23, 59, 0, 0, shanghai)
+        verify("跨年刷新安排在当地次日零点", com.ben.perpetualcalendar.widget.WidgetDayRefresh.nextMidnight(midnight) ==
+            java.time.ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, shanghai))
+        val newYork = java.time.ZoneId.of("America/New_York")
+        val spring = java.time.LocalDate.of(2026, 3, 8).atStartOfDay(newYork)
+        val autumn = java.time.LocalDate.of(2026, 11, 1).atStartOfDay(newYork)
+        verify("夏令时开始按23小时日刷新", java.time.Duration.between(spring, com.ben.perpetualcalendar.widget.WidgetDayRefresh.nextMidnight(spring)).toHours() == 23L)
+        verify("夏令时结束按25小时日刷新", java.time.Duration.between(autumn, com.ben.perpetualcalendar.widget.WidgetDayRefresh.nextMidnight(autumn)).toHours() == 25L)
         // test both sides of November eligibility without changing the device clock.
         // Previous boundary: November 30 / December 1.
         val octoberEnd = LocalDate.of(2026, 10, 31)
@@ -249,7 +259,8 @@ class CalendarInstrumentation : Instrumentation() {
             val app = context.applicationContext as CalendarApplication
             if (app.holidays.load(2026) == null) app.holidays.save(2026, this.context.assets.open("holidays-2026.json").bufferedReader().use { it.readText() })
             context.getSharedPreferences("widgets", 0).edit().putString("month_$firstId", "2026-02").commit()
-            WidgetRenderer.updateAll(context)
+            fun clock(date: String) = java.time.Clock.fixed(java.time.LocalDate.parse(date).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant(), java.time.ZoneId.systemDefault())
+            WidgetRenderer.updateAll(context, clock("2026-02-17"))
             waitForIdleSync()
             val rows = firstView.findViewById<android.view.ViewGroup>(R.id.month_rows)
             val cells = (0 until rows.childCount).flatMap { row ->
@@ -257,6 +268,11 @@ class CalendarInstrumentation : Instrumentation() {
                 (0 until group.childCount).map { group.getChildAt(it) }
             }
             fun cell(day: String) = cells.first { it.findViewById<TextView>(R.id.cell_day).text.toString() == day }
+            verify("当天显示红色手绘圈", cell("17").findViewById<android.widget.ImageView>(R.id.cell_today_ring).let {
+                it.visibility == android.view.View.VISIBLE && it.drawable is android.graphics.drawable.VectorDrawable &&
+                    it.drawable.intrinsicWidth == it.drawable.intrinsicHeight && context.getColor(R.color.widget_today) == android.graphics.Color.parseColor("#F05A50")
+            })
+            verify("非当天不圈注", cell("18").findViewById<android.view.View>(R.id.cell_today_ring).visibility == android.view.View.GONE)
             verify("休角标独立显示", cell("17").findViewById<TextView>(R.id.cell_badge).let { it.text == "休" && it.visibility == android.view.View.VISIBLE })
             verify("班角标独立显示", cell("14").findViewById<TextView>(R.id.cell_badge).let { it.text == "班" && it.visibility == android.view.View.VISIBLE })
             // Styled text is a Spanned value; compare its visible characters.
@@ -340,12 +356,29 @@ class CalendarInstrumentation : Instrumentation() {
             widgetSnapshot = uiAutomation.takeScreenshot()
             verify("最小尺寸休班角标不重叠不裁字", badgeFits)
             verify("有无休班角标的日期都居中", datesCentered)
-            verify("组件休班文字缩小至7sp", kotlin.math.abs(cell("14").findViewById<TextView>(R.id.cell_badge).textSize - android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 7f, context.resources.displayMetrics)) < .1f)
+            verify("组件休班文字恢复至9sp", kotlin.math.abs(cell("14").findViewById<TextView>(R.id.cell_badge).textSize - android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 9f, context.resources.displayMetrics)) < .1f)
             verify("最小尺寸农历节日文字未被裁切", lunarFits)
             widgetSnapshot?.let { bitmap ->
                 try { File(context.cacheDir, "widget-test.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
                 finally { bitmap.recycle(); widgetSnapshot = null }
             }
+            // Render a simulated next day without changing the device clock, then deliver the real background PendingIntent with the Activity closed.
+            WidgetRenderer.updateAll(context, clock("2026-02-18"))
+            waitForIdleSync()
+            fun highlightedDays(): List<String> {
+                val currentRows = firstView.findViewById<android.view.ViewGroup>(R.id.month_rows)
+                return (0 until currentRows.childCount).flatMap { row ->
+                    val group = currentRows.getChildAt(row) as android.view.ViewGroup
+                    (0 until group.childCount).map { group.getChildAt(it) }
+                }.filter { it.findViewById<android.view.View>(R.id.cell_today_ring).visibility == android.view.View.VISIBLE }
+                    .map { it.findViewById<TextView>(R.id.cell_day).text.toString() }
+            }
+            verify("跨天圈注移动且清除旧圆圈", highlightedDays() == listOf("18"))
+            runOnMainSync { activity.finish() }
+            com.ben.perpetualcalendar.widget.WidgetDayRefresh.operation(context).send()
+            awaitCondition { todayView.findViewById<TextView>(R.id.today_day).text.toString() == LocalDate.now().dayOfMonth.toString() }
+            verify("关闭界面后后台接收器自动刷新日期", todayView.findViewById<TextView>(R.id.today_day).text.toString() == LocalDate.now().dayOfMonth.toString())
+            verify("后台刷新不改浏览月份", firstView.findViewById<TextView>(R.id.month_title).text.toString() == "2026 年 2 月")
             context.getSharedPreferences("widgets", 0).edit().putString("month_$firstId", "2098-02").commit()
             WidgetRenderer.updateAll(context)
             waitForIdleSync()

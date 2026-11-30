@@ -4,7 +4,7 @@
     <color name="widget_background">#000000</color>
     <color name="widget_text">#FFFFFF</color>
     <color name="widget_muted">#FFFFFF</color>
-    <color name="widget_today">#202020</color>
+    <color name="widget_today">#F05A50</color>
     <color name="widget_holiday">#FFB4A8</color>
     <color name="widget_workday">#A2CDF0</color>
     <!-- same requested WeChat green in both themes; previous #B7E4BD. -->

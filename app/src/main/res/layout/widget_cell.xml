@@ -1,17 +1,23 @@
 <!-- overlay the badge so its visibility cannot consume date width; compact superscripts preserve centered two-digit dates at minimum size. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/cell_root" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/cell_root" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+    <!-- The outline is independent of text and badges, so transparent backgrounds never dim today's marker. -->
+    <ImageView android:id="@+id/cell_today_ring" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="4dp" android:translationY="-2dp" android:src="@drawable/widget_today" android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
     <!-- Previous horizontal row used a weighted date and a 14dp badge: showing a badge reduced only the date's width and shifted its center left.
          <LinearLayout android:layout_width="match_parent" android:layout_height="22dp" android:orientation="horizontal" android:gravity="bottom" android:baselineAligned="false">
              <TextView android:id="@+id/cell_day" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:textSize="16sp" android:textColor="@color/widget_text" />
              <TextView android:id="@+id/cell_badge" android:layout_width="14dp" android:layout_height="14dp" android:layout_gravity="top" android:gravity="center" android:includeFontPadding="false" android:textSize="9sp" android:textStyle="bold" android:visibility="gone" />
          </LinearLayout>
     -->
-    <FrameLayout android:layout_width="match_parent" android:layout_height="22dp">
+    <!-- The restored badge needs 2dp more vertical separation from two-digit dates at minimum widget width. -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="24dp">
         <!-- Lower the number glyph, leaving space for the superscript without increasing the six-row calendar height. -->
         <TextView android:id="@+id/cell_day" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="bottom|center_horizontal" android:translationY="4dp" android:includeFontPadding="false" android:textSize="16sp" android:textColor="@color/widget_text" />
-        <TextView android:id="@+id/cell_badge" tools:ignore="SmallSp" android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|end" android:gravity="center" android:includeFontPadding="false" android:textSize="7sp" android:textStyle="bold" android:visibility="gone" />
+        <!-- Restore readable 9sp lettering with enough circular background space while keeping the superscript position. -->
+        <TextView android:id="@+id/cell_badge" tools:ignore="SmallSp" android:layout_width="14dp" android:layout_height="14dp" android:layout_gravity="top|end" android:gravity="center" android:includeFontPadding="false" android:textSize="9sp" android:textStyle="bold" android:visibility="gone" />
     </FrameLayout>
     <!-- PerpetualCalendar: CJK fallback font metrics exceed the former fixed 14dp line; use natural height to prevent an empty/clipped line. -->
     <!-- omit extra font padding to preserve the natural glyph line below larger dates; previous includeFontPadding defaulted to true. -->
     <TextView android:id="@+id/cell_lunar" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:includeFontPadding="false" android:textSize="11sp" android:singleLine="true" android:ellipsize="end" android:textColor="@color/widget_muted" />
 </LinearLayout>
+</FrameLayout>
